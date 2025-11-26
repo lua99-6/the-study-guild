@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gilded - Student Command Center</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;500;700&family=Playfair+Display:wght@700&display=swap');
+        
+        :root {
+            --gold-primary: #D4AF37;
+            --gold-light: #F3E5AB;
+            --gold-dark: #AA8C2C;
+            --dark-bg: #1a1a1a;
+            --card-bg: #252525;
+            --text-main: #ffffff;
+            --text-muted: #a3a3a3;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background-color: var(--dark-bg);
+            color: var(--text-main);
+            min-height: 100vh;
+        }
+
+        h1, h2, h3 { font-family: 'Playfair Display', serif; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--dark-bg); }
+        ::-webkit-scrollbar-thumb { background: #444; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--gold-primary); }
+
+        /* Utilities */
+        .text-gold { color: var(--gold-primary); }
+        .bg-gold { background-color: var(--gold-primary); }
+        .border-gold { border-color: var(--gold-primary); }
+        
+        .glass-panel {
+            background: rgba(37, 37, 37, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(212, 175, 55, 0.1);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .input-dark {
+            background: #333;
+            border: 1px solid #444;
+            color: white;
+            transition: all 0.3s ease;
+        }
+        .input-dark:focus {
+            border-color: var(--gold-primary);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.2);
+        }
+
+        .progress-bar {
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .task-checkbox:checked + div {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-7xl mx-auto">
+        <header class="flex justify-between items-end mb-8 border-b border-gray-800 pb-4">
+            <div>
+                <h1 class="text-4xl text-gold mb-1"><i class="fas fa-crown mr-2 text-2xl"></i> Gilded</h1>
+                <p class="text-text-muted text-sm tracking-widest uppercase">Student Command Center v1.0</p>
+            </div>
+            <div class="text-right">
+                <div class="text-2xl font-bold" id="current-time">00:00</div>
+                <div class="text-gold text-sm" id="current-date">Loading...</div>
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <div class="lg:col-span-2 space-y-6">
+                
+                <div class="glass-panel rounded-2xl p-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-xl">Current Session Progress</h2>
+                        <span id="progress-text" class="text-gold font-bold">0%</span>
+                    </div>
+                    <div class="w-full bg-gray-700 rounded-full h-4 mb-2">
+                        <div id="main-progress-bar" class="bg-gold h-4 rounded-full progress-bar" style="width: 0%"></div>
+                    </div>
+                    <p class="text-xs text-text-muted text-right">Based on completed tasks below</p>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-6 min-h-[400px]">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-xl"><i class="fas fa-check-circle text-gold mr-2"></i> Action Items</h2>
+                        <button onclick="clearCompleted()" class="text-xs text-gray-500 hover:text-white transition">Clear Completed</button>
+                    </div>
+                    
+                    <div class="flex gap-2 mb-6">
+                        <input type="text" id="task-input" placeholder="What needs to be done?" class="input-dark flex-1 rounded-lg px-4 py-3">
+                        <button onclick="addTask()" class="bg-gold text-dark-bg font-bold px-6 rounded-lg hover:bg-white transition duration-200">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+
+                    <div id="task-list" class="space-y-3">
+                        </div>
+                    
+                    <div id="empty-tasks" class="text-center text-gray-600 py-10 hidden">
+                        <i class="fas fa-clipboard-check text-4xl mb-3 opacity-20"></i>
+                        <p>All clear. Stay golden.</p>
+                    </div>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-xl">Study Tools</h2>
+                        <div class="text-xs text-gray-400">Pomodoro · Flashcards · Notes</div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="flex gap-2 mb-2">
+                            <button class="px-3 py-2 rounded bg-[#2b2b2b] hover:bg-[#3a3a3a]" onclick="showTool('pomodoro')">Pomodoro</button>
+                            <button class="px-3 py-2 rounded bg-[#2b2b2b] hover:bg-[#3a3a3a]" onclick="showTool('flashcards')">Flashcards</button>
+                            <button class="px-3 py-2 rounded bg-[#2b2b2b] hover:bg-[#3a3a3a]" onclick="showTool('notes')">Notes</button>
+                        </div>
+
+                        <div id="tool-area">
+                            <!-- Pomodoro -->
+                            <div id="tool-pomodoro" class="tool-panel hidden">
+                                <div class="flex items-center gap-4 mb-3">
+                                    <div class="text-4xl font-bold" id="pomodoro-timer">25:00</div>
+                                    <div>
+                                        <div class="text-sm text-gray-400">Session: <span id="pomodoro-session">0</span></div>
+                                        <div class="text-sm text-gray-400">Mode: <span id="pomodoro-mode">Work</span></div>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center gap-2 mb-3">
+                                    <input type="number" id="pom-work" class="input-dark w-24 px-2 py-2" value="25"> <span class="text-sm text-gray-400">min</span>
+                                    <input type="number" id="pom-break" class="input-dark w-24 px-2 py-2" value="5"> <span class="text-sm text-gray-400">min</span>
+                                    <button class="bg-gold px-3 py-2 rounded" id="pom-start">Start</button>
+                                    <button class="px-3 py-2 rounded input-dark" id="pom-pause">Pause</button>
+                                    <button class="px-3 py-2 rounded input-dark" id="pom-reset">Reset</button>
+                                </div>
+                                <div class="text-xs text-gray-500">Tip: Focus during work sessions; take short breaks.</div>
+                            </div>
+
+                            <!-- Flashcards -->
+                            <div id="tool-flashcards" class="tool-panel hidden">
+                                <div class="flex gap-2 mb-3">
+                                    <input id="fc-q" class="input-dark flex-1 px-3 py-2" placeholder="Question">
+                                    <input id="fc-a" class="input-dark flex-1 px-3 py-2" placeholder="Answer">
+                                    <button onclick="addFlashcard()" class="bg-gold px-3 py-2 rounded"><i class="fas fa-plus"></i></button>
+                                </div>
+                                <div class="mb-3">
+                                    <button onclick="startFlashPractice()" class="px-3 py-2 rounded bg-[#2b2b2b]">Practice</button>
+                                    <button onclick="clearFlashcards()" class="px-3 py-2 rounded input-dark">Clear</button>
+                                </div>
+                                <div id="flash-area" class="p-3 bg-[#222] rounded min-h-[120px]"></div>
+                            </div>
+
+                            <!-- Notes -->
+                            <div id="tool-notes" class="tool-panel hidden">
+                                <textarea id="notes-text" class="input-dark w-full h-36 p-3 rounded mb-3" placeholder="Quick notes..."></textarea>
+                                <div class="flex gap-2">
+                                    <button onclick="saveNotes()" class="bg-gold px-3 py-2 rounded">Save</button>
+                                    <button onclick="clearNotes()" class="px-3 py-2 rounded input-dark">Clear</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="space-y-6">
+
+                <div class="glass-panel rounded-2xl p-6">
+                    <h2 class="text-xl mb-4 border-l-4 border-gold pl-3">Important Dates</h2>
+                    
+                    <div class="flex gap-2 mb-4">
+                        <input type="text" id="date-title" placeholder="Exam/Deadline" class="input-dark w-full rounded-lg px-3 py-2 text-sm">
+                        <input type="date" id="date-picker" class="input-dark rounded-lg px-2 py-2 text-sm text-gray-400">
+                        <button onclick="addDate()" class="bg-gold text-black rounded-lg px-3 hover:bg-white"><i class="fas fa-plus"></i></button>
+                    </div>
+
+                    <div id="dates-list" class="space-y-3 max-h-[200px] overflow-y-auto pr-2">
+                        </div>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-6">
+                    <h2 class="text-xl mb-4 border-l-4 border-gold pl-3">Weekly Schedule</h2>
+                    <p class="text-xs text-gray-500 mb-4">Click a slot to toggle study time.</p>
+                    
+                    <div class="grid grid-cols-4 gap-2 text-center text-xs text-gray-400 mb-2">
+                        <div>Mon</div>
+                        <div>Tue</div>
+                        <div>Wed</div>
+                        <div>Thu</div>
+                    </div>
+                    
+                    <div class="grid grid-cols-4 gap-2" id="schedule-grid">
+                        </div>
+                </div>
+
+                <div class="glass-panel rounded-2xl p-6">
+                    <h2 class="text-xl mb-4 border-l-4 border-gold pl-3">Resources & Quick Links</h2>
+                    <p class="text-xs text-gray-400 mb-3">Curated links and quick search to help with study.</p>
+                    <div class="space-y-2">
+                        <a href="https://scholar.google.com" target="_blank" class="block text-gold">Google Scholar</a>
+                        <a href="https://www.khanacademy.org" target="_blank" class="block">Khan Academy</a>
+                        <a href="https://www.coursera.org" target="_blank" class="block">Coursera</a>
+                        <a href="https://quizlet.com" target="_blank" class="block">Quizlet</a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. STATE MANAGEMENT ---
+        let tasks = JSON.parse(localStorage.getItem('gilded_tasks')) || [];
+        let dates = JSON.parse(localStorage.getItem('gilded_dates')) || [];
+        let flashcards = JSON.parse(localStorage.getItem('gilded_flashcards')) || [];
+        let notesText = localStorage.getItem('gilded_notes') || '';
+        // Pomodoro state persisted
+        let pomState = JSON.parse(localStorage.getItem('gilded_pomodoro')) || { work:25, break:5, remaining:25*60, mode:'work', running:false, sessions:0 };
+        // Schedule: Array of 28 slots (4 days x 7 slots for simplicity in v1)
+        let schedule = JSON.parse(localStorage.getItem('gilded_schedule')) || Array(28).fill(false);
+
+        let pomInterval = null;
+        let flashPractice = { index:0, active:false, showingAnswer:false, correct:0 };
+
+        // --- 2. INITIALIZATION ---
+        function init() {
+            updateClock();
+            setInterval(updateClock, 1000);
+            renderTasks();
+            renderDates();
+            renderSchedule();
+            // Tools init
+            document.getElementById('notes-text').value = notesText;
+            document.getElementById('pom-work').value = pomState.work;
+            document.getElementById('pom-break').value = pomState.break;
+            updatePomDisplay();
+            bindPomButtons();
+            // default show tasks tool hidden; show pomodoro by default
+            showTool('pomodoro');
+        }
+
+        // --- 3. CLOCK ---
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('current-time').innerText = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+            document.getElementById('current-date').innerText = now.toLocaleDateString(undefined, {weekday: 'long', month: 'long', day: 'numeric'});
+        }
+
+        // --- 4. TASKS LOGIC ---
+        function addTask() {
+            const input = document.getElementById('task-input');
+            const text = input.value.trim();
+            if(!text) return;
+
+            tasks.push({ id: Date.now(), text: text, completed: false });
+            saveData();
+            input.value = '';
+            renderTasks();
+        }
+
+        function toggleTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if(task) task.completed = !task.completed;
+            saveData();
+            renderTasks();
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            saveData();
+            renderTasks();
+        }
+
+        function clearCompleted() {
+            tasks = tasks.filter(t => !t.completed);
+            saveData();
+            renderTasks();
+        }
+
+        function renderTasks() {
+            const list = document.getElementById('task-list');
+            const emptyMsg = document.getElementById('empty-tasks');
+            list.innerHTML = '';
+
+            if(tasks.length === 0) {
+                emptyMsg.classList.remove('hidden');
+            } else {
+                emptyMsg.classList.add('hidden');
+                tasks.forEach(task => {
+                    const div = document.createElement('div');
+                    div.className = `flex items-center justify-between p-3 rounded-lg bg-[#333] border border-[#444] group hover:border-gold transition-colors`;
+                    div.innerHTML = `
+                        <div class="flex items-center gap-3 overflow-hidden">
+                            <input type="checkbox" class="task-checkbox w-5 h-5 rounded border-gray-500 text-gold focus:ring-0 cursor-pointer accent-[#D4AF37]" 
+                                ${task.completed ? 'checked' : ''} onclick="toggleTask(${task.id})">
+                            <div class="${task.completed ? 'line-through text-gray-500' : 'text-gray-200'} truncate transition-all duration-300 select-none">${task.text}</div>
+                        </div>
+                        <button onclick="deleteTask(${task.id})" class="text-gray-600 hover:text-red-400 opacity-0 group-hover:opacity-100 transition"><i class="fas fa-trash"></i></button>
+                    `;
+                    list.appendChild(div);
+                });
+            }
+            updateProgressBar();
+        }
+
+        function updateProgressBar() {
+            const total = tasks.length;
+            const completed = tasks.filter(t => t.completed).length;
+            const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+            
+            document.getElementById('main-progress-bar').style.width = `${percent}%`;
+            document.getElementById('progress-text').innerText = `${percent}%`;
+        }
+
+        // --- 5. DATES LOGIC ---
+        function addDate() {
+            const titleInput = document.getElementById('date-title');
+            const dateInput = document.getElementById('date-picker');
+            
+            if(!titleInput.value || !dateInput.value) return;
+
+            dates.push({ id: Date.now(), title: titleInput.value, date: dateInput.value });
+            // Sort by date
+            dates.sort((a,b) => new Date(a.date) - new Date(b.date));
+            
+            saveData();
+            titleInput.value = '';
+            renderDates();
+        }
+
+        function deleteDate(id) {
+            dates = dates.filter(d => d.id !== id);
+            saveData();
+            renderDates();
+        }
+
+        function renderDates() {
+            const list = document.getElementById('dates-list');
+            list.innerHTML = '';
+            
+            dates.forEach(d => {
+                const dateObj = new Date(d.date);
+                const day = dateObj.getDate();
+                const month = dateObj.toLocaleDateString(undefined, {month:'short'});
+                
+                // Calculate days remaining
+                const diffTime = dateObj - new Date();
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)); 
+                let statusColor = 'text-gray-400';
+                if(diffDays <= 3) statusColor = 'text-red-400';
+                else if(diffDays <= 7) statusColor = 'text-gold';
+
+                const div = document.createElement('div');
+                div.className = "flex items-center gap-3 p-3 bg-[#333] rounded-lg border border-transparent hover:border-gray-600 transition";
+                div.innerHTML = `
+                    <div class="bg-[#222] p-2 rounded text-center min-w-[50px]">
+                        <div class="text-xs text-gold uppercase font-bold">${month}</div>
+                        <div class="text-lg font-bold leading-none">${day}</div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="font-medium truncate">${d.title}</div>
+                        <div class="text-xs ${statusColor}">${diffDays > 0 ? diffDays + ' days left' : 'Today/Past'}</div>
+                    </div>
+                    <button onclick="deleteDate(${d.id})" class="text-gray-600 hover:text-red-400"><i class="fas fa-times"></i></button>
+                `;
+                list.appendChild(div);
+            });
+        }
+
+        // --- 6. SCHEDULE LOGIC ---
+        function toggleSchedule(index) {
+            schedule[index] = !schedule[index];
+            saveData();
+            renderSchedule();
+        }
+
+        function renderSchedule() {
+            const grid = document.getElementById('schedule-grid');
+            grid.innerHTML = '';
+            
+            schedule.forEach((active, index) => {
+                const div = document.createElement('div');
+                div.className = `
+                    h-8 rounded cursor-pointer transition-all duration-200 border border-gray-700
+                    ${active ? 'bg-gold shadow-[0_0_10px_rgba(212,175,55,0.4)] border-gold' : 'bg-[#333] hover:bg-[#444]'}
+                `;
+                div.onclick = () => toggleSchedule(index);
+                grid.appendChild(div);
+            });
+        }
+
+        // --- 7. TOOLS: Show/hide ---
+        function showTool(name) {
+            document.querySelectorAll('.tool-panel').forEach(el => el.classList.add('hidden'));
+            const el = document.getElementById('tool-' + name);
+            if(el) el.classList.remove('hidden');
+        }
+
+        // --- 8. POMODORO ---
+        function bindPomButtons(){
+            document.getElementById('pom-start').onclick = startPomodoro;
+            document.getElementById('pom-pause').onclick = pausePomodoro;
+            document.getElementById('pom-reset').onclick = resetPomodoro;
+        }
+
+        function updatePomDisplay(){
+            // remaining seconds -> mm:ss
+            let rem = pomState.remaining;
+            if(rem < 0) rem = 0;
+            const mm = String(Math.floor(rem/60)).padStart(2,'0');
+            const ss = String(rem % 60).padStart(2,'0');
+            document.getElementById('pomodoro-timer').innerText = `${mm}:${ss}`;
+            document.getElementById('pomodoro-session').innerText = pomState.sessions;
+            document.getElementById('pomodoro-mode').innerText = pomState.mode === 'work' ? 'Work' : 'Break';
+        }
+
+        function startPomodoro(){
+            // sync durations
+            pomState.work = Math.max(1, parseInt(document.getElementById('pom-work').value || 25));
+            pomState.break = Math.max(1, parseInt(document.getElementById('pom-break').value || 5));
+            if(!pomState.running){
+                pomState.running = true;
+                // if remaining is not set or zero, set to current mode duration
+                if(!pomState.remaining || pomState.remaining <= 0) pomState.remaining = (pomState.mode === 'work' ? pomState.work * 60 : pomState.break * 60);
+                pomInterval = setInterval(() => {
+                    pomState.remaining -= 1;
+                    if(pomState.remaining <= 0){
+                        // switch mode
+                        if(pomState.mode === 'work'){
+                            pomState.sessions += 1;
+                            pomState.mode = 'break';
+                            pomState.remaining = pomState.break * 60;
+                        } else {
+                            pomState.mode = 'work';
+                            pomState.remaining = pomState.work * 60;
+                        }
+                    }
+                    updatePomDisplay();
+                    saveData();
+                }, 1000);
+                saveData();
+            }
+        }
+
+        function pausePomodoro(){
+            if(pomInterval){
+                clearInterval(pomInterval);
+                pomInterval = null;
+            }
+            pomState.running = false;
+            saveData();
+        }
+
+        function resetPomodoro(){
+            pausePomodoro();
+            pomState.mode = 'work';
+            pomState.sessions = 0;
+            pomState.work = Math.max(1, parseInt(document.getElementById('pom-work').value || 25));
+            pomState.break = Math.max(1, parseInt(document.getElementById('pom-break').value || 5));
+            pomState.remaining = pomState.work * 60;
+            updatePomDisplay();
+            saveData();
+        }
+
+        // --- 9. FLASHCARDS ---
+        function addFlashcard(){
+            const q = document.getElementById('fc-q').value.trim();
+            const a = document.getElementById('fc-a').value.trim();
+            if(!q || !a) return;
+            flashcards.push({ id: Date.now(), q, a });
+            document.getElementById('fc-q').value = '';
+            document.getElementById('fc-a').value = '';
+            saveData();
+            renderFlashList();
+        }
+
+        function clearFlashcards(){
+            if(confirm('Clear all flashcards?')){
+                flashcards = [];
+                saveData();
+                renderFlashList();
+            }
+        }
+
+        function renderFlashList(){
+            const area = document.getElementById('flash-area');
+            area.innerHTML = '';
+            if(flashcards.length === 0){
+                area.innerHTML = '<div class="text-gray-400">No flashcards yet.</div>';
+                return;
+            }
+            const list = document.createElement('div');
+            list.className = 'space-y-2';
+            flashcards.slice().reverse().forEach(f => {
+                const row = document.createElement('div');
+                row.className = 'p-2 bg-[#2a2a2a] rounded flex justify-between items-center';
+                row.innerHTML = `<div class="truncate"><strong>${escapeHtml(f.q)}</strong> — <span class="text-gray-400">${escapeHtml(f.a)}</span></div><button class="text-sm text-gray-400" onclick='removeFlash(${f.id})'>Remove</button>`;
+                list.appendChild(row);
+            });
+            area.appendChild(list);
+        }
+
+        function removeFlash(id){
+            flashcards = flashcards.filter(f => f.id !== id);
+            saveData();
+            renderFlashList();
+        }
+
+        function startFlashPractice(){
+            if(flashcards.length === 0){
+                alert('Add some flashcards first.');
+                return;
+            }
+            flashPractice.active = true;
+            flashPractice.index = 0;
+            flashPractice.correct = 0;
+            flashPractice.showingAnswer = false;
+            showFlashCard();
+        }
+
+        function showFlashCard(){
+            const area = document.getElementById('flash-area');
+            area.innerHTML = '';
+            if(!flashPractice.active) return;
+            const card = flashcards[flashPractice.index % flashcards.length];
+            const cardDiv = document.createElement('div');
+            cardDiv.className = 'p-4 bg-[#111] rounded';
+            cardDiv.innerHTML = `
+                <div class="mb-3"><strong>Q:</strong> ${escapeHtml(card.q)}</div>
+                <div id="flash-answer" class="mb-3 text-gray-400">${flashPractice.showingAnswer ? ('<strong>A:</strong> ' + escapeHtml(card.a)) : '<em>Tap "Show Answer"</em>'}</div>
+                <div class="flex gap-2">
+                    <button onclick="flipFlash()" class="px-3 py-2 rounded bg-gold">${flashPractice.showingAnswer ? 'Hide Answer' : 'Show Answer'}</button>
+                    <button onclick="markCorrect(true)" class="px-3 py-2 rounded bg-[#2b2b2b]">Correct</button>
+                    <button onclick="markCorrect(false)" class="px-3 py-2 rounded input-dark">Wrong</button>
+                </div>
+            `;
+            area.appendChild(cardDiv);
+        }
+
+        function flipFlash(){
+            flashPractice.showingAnswer = !flashPractice.showingAnswer;
+            showFlashCard();
+        }
+
+        function markCorrect(isCorrect){
+            if(isCorrect) flashPractice.correct += 1;
+            flashPractice.index += 1;
+            flashPractice.showingAnswer = false;
+            if(flashPractice.index >= flashcards.length){
+                alert(`Practice session finished. Correct: ${flashPractice.correct} / ${flashcards.length}`);
+                flashPractice.active = false;
+                renderFlashList();
+                return;
+            }
+            showFlashCard();
+        }
+
+        // --- 10. NOTES ---
+        function saveNotes(){
+            notesText = document.getElementById('notes-text').value;
+            saveData();
+            alert('Notes saved locally.');
+        }
+
+        function clearNotes(){
+            if(confirm('Clear notes?')){
+                notesText = '';
+                document.getElementById('notes-text').value = '';
+                saveData();
+            }
+        }
+
+        // --- 11. STORAGE ---
+        function saveData() {
+            localStorage.setItem('gilded_tasks', JSON.stringify(tasks));
+            localStorage.setItem('gilded_dates', JSON.stringify(dates));
+            localStorage.setItem('gilded_schedule', JSON.stringify(schedule));
+            localStorage.setItem('gilded_flashcards', JSON.stringify(flashcards));
+            localStorage.setItem('gilded_notes', notesText || '');
+            localStorage.setItem('gilded_pomodoro', JSON.stringify(pomState));
+        }
+
+        // --- 12. UTIL ---
+        function escapeHtml(str){
+            return String(str).replace(/[&<>\\\"]/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]; });
+        }
+
+        // Run Init
+        init();
+
+    </script>
+</body>
+</html>
