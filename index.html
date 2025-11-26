@@ -58,6 +58,15 @@
             box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.2);
         }
 
+        /* Improved focus styles for accessibility */
+        :focus {
+            outline: 3px solid rgba(212,175,55,0.18);
+            outline-offset: 2px;
+        }
+        button:focus, .input-dark:focus {
+            outline: 3px solid rgba(212,175,55,0.22);
+        }
+
         .progress-bar {
             transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
         }
@@ -223,6 +232,12 @@
                         <a href="https://www.khanacademy.org" target="_blank" class="block">Khan Academy</a>
                         <a href="https://www.coursera.org" target="_blank" class="block">Coursera</a>
                         <a href="https://quizlet.com" target="_blank" class="block">Quizlet</a>
+                        <div class="mt-3 flex flex-wrap gap-2">
+                            <button onclick="exportTasks()" class="px-3 py-1 rounded bg-gold text-black" aria-label="Export tasks as JSON">Export Tasks</button>
+                            <button onclick="exportDates()" class="px-3 py-1 rounded bg-gold text-black" aria-label="Export dates as JSON">Export Dates</button>
+                            <button onclick="exportAll()" class="px-3 py-1 rounded bg-gold text-black" aria-label="Export all data as JSON">Export All</button>
+                            <button onclick="showShortcuts()" class="px-3 py-1 rounded input-dark" aria-label="Show keyboard shortcuts">Shortcuts</button>
+                        </div>
                     </div>
                 </div>
 
@@ -232,6 +247,22 @@
 
     <!-- Hidden file input for JSON import -->
     <input type="file" id="import-file" accept="application/json" style="display:none" />
+
+    <!-- Shortcuts modal -->
+    <div id="shortcuts-modal" class="fixed inset-0 flex items-center justify-center hidden">
+        <div class="bg-[#111] p-6 rounded-lg border border-gray-700 max-w-lg w-full mx-4">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg">Keyboard Shortcuts</h3>
+                <button onclick="closeShortcuts()" aria-label="Close shortcuts" class="px-2 py-1 input-dark rounded">Close</button>
+            </div>
+            <ul class="text-sm space-y-2">
+                <li><strong>Ctrl+Shift+P</strong>: Start/Pause Pomodoro</li>
+                <li><strong>Ctrl+Shift+F</strong>: Focus Flashcard question input</li>
+                <li><strong>Ctrl+Shift+N</strong>: Focus Notes area</li>
+                <li><strong>Ctrl+Enter</strong> (when task input focused): Add task</li>
+            </ul>
+        </div>
+    </div>
 
     <script>
         // --- 1. STATE MANAGEMENT ---
@@ -628,6 +659,23 @@
             downloadJSON('gilded-flashcards.json', payload);
         }
 
+        function exportTasks(){
+            const payload = { tasks };
+            downloadJSON('gilded-tasks.json', payload);
+        }
+
+        function exportDates(){
+            const payload = { dates };
+            downloadJSON('gilded-dates.json', payload);
+        }
+
+        function exportAll(){
+            const payload = {
+                tasks, dates, flashcards, notes: document.getElementById('notes-text').value, schedule, pomState
+            };
+            downloadJSON('gilded-all.json', payload);
+        }
+
         document.getElementById('import-file').addEventListener('change', async (e) => {
             const file = e.target.files && e.target.files[0];
             if(!file) return;
@@ -703,6 +751,14 @@
                 addTask(); e.preventDefault();
             }
         });
+
+        // Shortcuts modal controls
+        function showShortcuts(){
+            document.getElementById('shortcuts-modal').classList.remove('hidden');
+        }
+        function closeShortcuts(){
+            document.getElementById('shortcuts-modal').classList.add('hidden');
+        }
 
         // --- 12. UTIL ---
         function escapeHtml(str){

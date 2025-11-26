@@ -73,6 +73,9 @@ Shortcuts & Import/Export
 - Export: Use the `Export` buttons in the Flashcards and Notes panels to download JSON files.
 - Import: Use the `Import` buttons to load a JSON file containing any of these keys: `notes`, `flashcards`, `tasks`, `dates`, `schedule`, `pomState`. The importer will prompt whether to replace or append where applicable.
 
+- You can now export Tasks and Dates individually from the Resources panel, or export all site data (`tasks`, `dates`, `flashcards`, `notes`, `schedule`, `pomState`) using `Export All`.
+- The UI includes a Shortcuts panel (Resources → Shortcuts) and keyboard shortcuts listed there.
+
 Accessibility & ARIA
 
 - Important interactive elements have `aria-label` attributes and visible focus styles for keyboard navigation.
