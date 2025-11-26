@@ -161,18 +161,22 @@
                                     <button onclick="addFlashcard()" class="bg-gold px-3 py-2 rounded"><i class="fas fa-plus"></i></button>
                                 </div>
                                 <div class="mb-3">
-                                    <button onclick="startFlashPractice()" class="px-3 py-2 rounded bg-[#2b2b2b]">Practice</button>
-                                    <button onclick="clearFlashcards()" class="px-3 py-2 rounded input-dark">Clear</button>
+                                            <button onclick="startFlashPractice()" class="px-3 py-2 rounded bg-[#2b2b2b]" aria-label="Start flashcard practice (Ctrl+Shift+F)">Practice</button>
+                                            <button onclick="clearFlashcards()" class="px-3 py-2 rounded input-dark" aria-label="Clear all flashcards">Clear</button>
+                                            <button onclick="exportFlashcards()" class="px-3 py-2 rounded bg-gold" aria-label="Export flashcards as JSON">Export</button>
+                                            <button onclick="document.getElementById('import-file').click()" class="px-3 py-2 rounded input-dark" aria-label="Import data JSON">Import</button>
                                 </div>
                                 <div id="flash-area" class="p-3 bg-[#222] rounded min-h-[120px]"></div>
                             </div>
 
                             <!-- Notes -->
                             <div id="tool-notes" class="tool-panel hidden">
-                                <textarea id="notes-text" class="input-dark w-full h-36 p-3 rounded mb-3" placeholder="Quick notes..."></textarea>
+                                <textarea id="notes-text" class="input-dark w-full h-36 p-3 rounded mb-3" placeholder="Quick notes..." aria-label="Notes"></textarea>
                                 <div class="flex gap-2">
-                                    <button onclick="saveNotes()" class="bg-gold px-3 py-2 rounded">Save</button>
-                                    <button onclick="clearNotes()" class="px-3 py-2 rounded input-dark">Clear</button>
+                                    <button onclick="saveNotes()" class="bg-gold px-3 py-2 rounded" aria-label="Save notes">Save</button>
+                                    <button onclick="clearNotes()" class="px-3 py-2 rounded input-dark" aria-label="Clear notes">Clear</button>
+                                    <button onclick="exportNotes()" class="px-3 py-2 rounded bg-gold" aria-label="Export notes as JSON">Export</button>
+                                    <button onclick="document.getElementById('import-file').click()" class="px-3 py-2 rounded input-dark" aria-label="Import data JSON">Import</button>
                                 </div>
                             </div>
                         </div>
@@ -225,6 +229,9 @@
             </div>
         </div>
     </div>
+
+    <!-- Hidden file input for JSON import -->
+    <input type="file" id="import-file" accept="application/json" style="display:none" />
 
     <script>
         // --- 1. STATE MANAGEMENT ---
@@ -597,6 +604,105 @@
             localStorage.setItem('gilded_notes', notesText || '');
             localStorage.setItem('gilded_pomodoro', JSON.stringify(pomState));
         }
+
+        // --- 12. EXPORT / IMPORT ---
+        function downloadJSON(filename, data){
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function exportNotes(){
+            const payload = { notes: document.getElementById('notes-text').value };
+            downloadJSON('gilded-notes.json', payload);
+        }
+
+        function exportFlashcards(){
+            const payload = { flashcards };
+            downloadJSON('gilded-flashcards.json', payload);
+        }
+
+        document.getElementById('import-file').addEventListener('change', async (e) => {
+            const file = e.target.files && e.target.files[0];
+            if(!file) return;
+            try{
+                const text = await file.text();
+                const data = JSON.parse(text);
+                handleImportedData(data);
+            } catch(err){
+                alert('Failed to import file: ' + err.message);
+            } finally{
+                e.target.value = '';
+            }
+        });
+
+        function handleImportedData(data){
+            // Allow notes, flashcards, tasks, dates, schedule, pomState
+            const keys = Object.keys(data);
+            if(keys.length === 0){ alert('No recognizable data found.'); return; }
+            if(data.notes !== undefined){
+                if(confirm('Replace notes with imported notes?')){
+                    notesText = String(data.notes || '');
+                    document.getElementById('notes-text').value = notesText;
+                }
+            }
+            if(Array.isArray(data.flashcards)){
+                if(confirm('Append imported flashcards to existing ones? Cancel to replace.')){
+                    flashcards = flashcards.concat(data.flashcards.map(f => ({ id: Date.now()+Math.random(), q: String(f.q||''), a: String(f.a||'') })))
+                } else {
+                    flashcards = data.flashcards.map(f => ({ id: Date.now()+Math.random(), q: String(f.q||''), a: String(f.a||'') }));
+                }
+            }
+            if(Array.isArray(data.tasks)){
+                if(confirm('Append imported tasks?')){
+                    tasks = tasks.concat(data.tasks.map(t => ({ id: Date.now()+Math.random(), text: String(t.text||''), completed: !!t.completed })))
+                } else {
+                    tasks = data.tasks.map(t => ({ id: Date.now()+Math.random(), text: String(t.text||''), completed: !!t.completed }));
+                }
+            }
+            if(Array.isArray(data.dates)){
+                dates = data.dates.map(d => ({ id: Date.now()+Math.random(), title: String(d.title||''), date: String(d.date||'') }));
+            }
+            if(Array.isArray(data.schedule)){
+                schedule = data.schedule.slice(0,28).map(v => !!v);
+            }
+            if(data.pomState) pomState = Object.assign(pomState, data.pomState);
+            saveData();
+            renderTasks();
+            renderFlashList();
+            renderDates();
+            renderSchedule();
+            updatePomDisplay();
+            alert('Import complete.');
+        }
+
+        // --- 13. KEYBOARD SHORTCUTS ---
+        // Ctrl+Shift+P -> toggle start/pause pomodoro
+        // Ctrl+Shift+F -> focus flashcard question input
+        // Ctrl+Shift+N -> focus notes
+        // Ctrl+Enter when task input focused -> add task
+        document.addEventListener('keydown', (e) => {
+            if(e.ctrlKey && e.shiftKey && e.code === 'KeyP'){
+                // toggle start/pause
+                if(pomState.running) pausePomodoro(); else startPomodoro();
+                e.preventDefault();
+            }
+            if(e.ctrlKey && e.shiftKey && e.code === 'KeyF'){
+                document.getElementById('fc-q').focus(); e.preventDefault();
+            }
+            if(e.ctrlKey && e.shiftKey && e.code === 'KeyN'){
+                document.getElementById('notes-text').focus(); e.preventDefault();
+            }
+            if(e.ctrlKey && e.key === 'Enter' && document.activeElement && document.activeElement.id === 'task-input'){
+                addTask(); e.preventDefault();
+            }
+        });
 
         // --- 12. UTIL ---
         function escapeHtml(str){

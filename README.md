@@ -62,4 +62,19 @@ git push -u origin main
 
 Once pushed, the workflow will deploy to GitHub Pages automatically.
 
+Shortcuts & Import/Export
+
+- Keyboard shortcuts included in the UI:
+	- `Ctrl+Shift+P`: Start / Pause Pomodoro
+	- `Ctrl+Shift+F`: Focus Flashcard question input
+	- `Ctrl+Shift+N`: Focus Notes area
+	- `Ctrl+Enter` (when `task-input` focused): Add task
+
+- Export: Use the `Export` buttons in the Flashcards and Notes panels to download JSON files.
+- Import: Use the `Import` buttons to load a JSON file containing any of these keys: `notes`, `flashcards`, `tasks`, `dates`, `schedule`, `pomState`. The importer will prompt whether to replace or append where applicable.
+
+Accessibility & ARIA
+
+- Important interactive elements have `aria-label` attributes and visible focus styles for keyboard navigation.
+
 Contact me which publish option you prefer and I will add the small remaining steps (e.g., initialize git and prepare commands).
